@@ -1,0 +1,13 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Dagen",
+        "description": "Holder styr på arbejdsdagen: hvor du har været, hvor længe, og hvad du har brugt. Appen findes i sidemenuen under Dagen."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Dagen er allerede sat op."
+    }
+  }
+}

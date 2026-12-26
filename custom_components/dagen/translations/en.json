@@ -1,0 +1,13 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Dagen",
+        "description": "Keeps track of the working day: where you have been, for how long, and what you used. The app is in the sidebar under Dagen."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Dagen is already set up."
+    }
+  }
+}
