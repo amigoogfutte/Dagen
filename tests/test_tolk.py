@@ -52,6 +52,7 @@ def test_sted(sagt, sted):
     ("halvanden rulle tape", ["1,5 rulle tape"]), ("en halv pose cement", ["0,5 pose cement"]),
     ("2,5 meter liste", ["2,5 meter liste"]), ("en dør", ["1 dør"]), ("et par hængsler", ["1 par hængsler"]),
     ("femogtyve skruer", ["25 skruer"]), ("en spand med maling", ["1 spand maling"]),
+    ("jeg har brugt en trailer fuld affald", ["1 trailer fuld affald"]), ("jeg har kørt en trailer affald", ["1 trailer affald"]),
     ("Ingenting", []), ("ikke noget", []), ("Nej.", []), ("jeg har ikke brugt noget", []), ("ingen", []), ("Ingen materialer", []), ("", []),
 ])
 def test_materialer(sagt, varer):

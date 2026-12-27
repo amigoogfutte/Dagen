@@ -11,6 +11,8 @@ Holder styr på arbejdsdagen: hvor du har været, hvor længe, hvad du har lavet
 
 Dataene ligger i din egen Home Assistant (`/config/dagen`), og hver bruger har sin egen dag. Appen virker også uden dækning og sender ændringerne senere. Siri kræver forbindelse.
 
+Et sted kan sættes til en af dine sager fra JCF Timer. Så får det sagsnummeret og sagens rigtige adresse. Dagen læser kun sagerne og ændrer ikke noget i JCF Timer.
+
 ## Installation
 
 1. Markedsplads (HACS) → ⋮ → **Brugerdefinerede repositories** → tilføj `https://github.com/amigoogfutte/Dagen` som **Integration**, og hent den.
@@ -21,7 +23,7 @@ Dataene ligger i din egen Home Assistant (`/config/dagen`), og hver bruger har s
 
 ## Genvejen
 
-Genvejen har seks handlinger: fire gange **Spørg efter input**, **Hent indhold af URL** og **Tal tekst**.
+Genvejen har seks handlinger: fire gange **Spørg efter input**, **Hent indhold af URL** og **Læs tekst op**.
 
 URL'en er det hemmelige link fra appen, `/api/dagen/siri/<nøgle>`. Metoden er POST med JSON-felterne `sted`, `tid`, `lavet` og `materialer`, alle som tekst. Svaret er ren tekst, som Siri læser op. Nøglen kan kun lægge steder ind på din egen dag. Du kan altid lave en ny i appen, og så virker den gamle ikke længere.
 

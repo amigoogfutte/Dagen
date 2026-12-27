@@ -173,7 +173,7 @@ _INTET = re.compile(
 )
 _FYLD = re.compile(
     r"^(?:(?:nu|så|og|også|øh|altså|ja|derudover|desuden|samt|plus|jeg har|har jeg|der er|der har jeg|jeg|har|er|blev)\s+)*"
-    r"(?:(?:brugt|brugte|taget|monteret|sat|skruet|også|lige|der)\s+)*",
+    r"(?:(?:brugt|brugte|taget|monteret|sat|skruet|kørt|hentet|afleveret|også|lige|der)\s+)*",
     re.IGNORECASE,
 )
 _BILLEDE = re.compile(r"\b(?:billede[rt]?|billederne|foto|fotos|fotoer)\b", re.IGNORECASE)
