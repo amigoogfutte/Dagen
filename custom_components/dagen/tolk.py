@@ -300,6 +300,14 @@ def materialer(tekst: str) -> tuple[list[dict], bool]:
 _TALE = {"m": "meter", "m²": "kvadratmeter", "l": "liter", "kg": "kilo"}
 
 
+def lavet(tekst: str) -> tuple[str, bool]:
+    """Det udførte arbejde, som det blev sagt. Returnerer (tekst, om der blev nævnt billeder)."""
+    s = re.sub(r"\s+", " ", str(tekst or "")).strip()
+    if re.fullmatch(r"(?:nej|næ|ingenting|intet|ingen|ikke noget|det ved jeg ikke)", s.lower().strip(" .,!")):
+        return "", False
+    return s[:1].upper() + s[1:], bool(_BILLEDE.search(s))
+
+
 def vare_tekst(m: dict) -> str:
     """{"antal": 2, "enhed": "kasse", "vare": "skruer"} -> "2 kasser skruer", som Siri kan læse op."""
     n, e, v = m.get("antal"), m.get("enhed") or "", m.get("vare") or ""

@@ -1,6 +1,6 @@
-"""Dagen: hvor har jeg været, hvor længe, og hvad har jeg brugt.
+"""Dagen: hvor har jeg været, hvor længe, hvad har jeg lavet, og hvad har jeg brugt.
 
-Genvejen "Dagen" på iPhonen stiller tre spørgsmål (også i CarPlay) og sender svarene hertil.
+Genvejen "Dagen" på iPhonen stiller fire spørgsmål (også i CarPlay) og sender svarene hertil.
 Appen viser dagen og bruges til at rette og til at lægge billeder ind.
 """
 
@@ -40,6 +40,7 @@ WWW = Path(__file__).parent / "www"
 _FELTER = {
     "sted": ("sted", "hvor", "adresse"),
     "tid": ("tid", "timer", "hvor længe"),
+    "lavet": ("lavet", "arbejde", "udført", "beskrivelse"),
     "materialer": ("materialer", "materiale", "brugt"),
 }
 
@@ -141,10 +142,12 @@ def _felter(obj: dict) -> dict[str, str]:
 
 
 def ny_post(sagt: dict[str, str], nu) -> tuple[dict, str]:
-    """Lav en post ud fra de tre svar, og den sætning Siri skal sige bagefter."""
+    """Lav en post ud fra svarene, og den sætning Siri skal sige bagefter."""
     ms = int(time.time() * 1000)
     timer = tolk.tid(sagt["tid"], hel_dag=6 if nu.weekday() == 4 else 7.75)
     varer, billeder = tolk.materialer(sagt["materialer"])
+    lavet, billeder2 = tolk.lavet(sagt["lavet"])
+    billeder = billeder or billeder2
     sted = tolk.sted(sagt["sted"])
     post = {
         "id": f"s-siri-{ms:x}-{secrets.token_hex(3)}",
@@ -154,7 +157,7 @@ def ny_post(sagt: dict[str, str], nu) -> tuple[dict, str]:
         "sted": sted,
         "timer": timer,
         "materialer": varer,
-        "note": "",
+        "lavet": lavet,
         "billeder": [],
         "manglerBilleder": billeder,
         "sagt": sagt,
@@ -163,6 +166,9 @@ def ny_post(sagt: dict[str, str], nu) -> tuple[dict, str]:
         "updated": ms,
     }
     svar = ["Gemt. " + ", ".join(x for x in (sted, tolk.tid_tekst(timer)) if x) + "."] if sted or timer else ["Gemt."]
+    if lavet:
+        # En lang forklaring skal ikke læses op igen i bilen.
+        svar.append(lavet.rstrip(" .") + "." if len(lavet) <= 120 else "Arbejdet er skrevet ned.")
     if varer:
         svar.append(tolk.opremsning([tolk.vare_tekst(m) for m in varer]) + ".")
     if not sted:
@@ -175,7 +181,7 @@ def ny_post(sagt: dict[str, str], nu) -> tuple[dict, str]:
 
 
 class SiriView(_View):
-    """Genvejen "Dagen" sender {"sted": "...", "tid": "...", "materialer": "..."} hertil.
+    """Genvejen "Dagen" sender {"sted", "tid", "lavet", "materialer"} hertil, alle som tekst.
 
     Svaret er ren tekst, som genvejen læser højt. Adgangen er nøglen i linket: den kan kun lægge
     steder ind på én brugers dag og ikke læse noget.

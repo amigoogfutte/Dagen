@@ -72,3 +72,13 @@ def test_opremsning():
     assert tolk.opremsning([]) == ""
     assert tolk.opremsning(["a"]) == "a"
     assert tolk.opremsning(["a", "b", "c"]) == "a, b og c"
+
+
+@pytest.mark.parametrize("sagt, ud", [
+    ("skiftet to vinduer i stuen", ("Skiftet to vinduer i stuen", False)),
+    ("ikke færdig med døren", ("Ikke færdig med døren", False)),
+    ("Skiftet en dør og taget billeder", ("Skiftet en dør og taget billeder", True)),
+    ("ingenting", ("", False)), ("", ("", False)),
+])
+def test_lavet(sagt, ud):
+    assert tolk.lavet(sagt) == ud

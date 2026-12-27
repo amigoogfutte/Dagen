@@ -73,9 +73,9 @@ main{padding-top:18px;padding-bottom:calc(120px + env(safe-area-inset-bottom))}
 .stop h2{font-size:18px;line-height:1.25;font-weight:650;overflow-wrap:anywhere;min-width:0}
 .stop .t{font:700 20px/1.2 var(--skilt);white-space:nowrap}
 .stop .t.mangler{background:var(--gul);color:var(--gul-blaek);border-radius:6px;padding:2px 8px;font-size:16px}
-.stop ul{margin-top:6px;color:#2C3947}
+.stop ul{margin-top:6px;color:var(--stoev)}
 .stop li{padding:1px 0;overflow-wrap:anywhere}
-.stop .note{margin-top:6px;color:var(--stoev);white-space:pre-line;overflow-wrap:anywhere}
+.stop .lavet{margin-top:4px;white-space:pre-line;overflow-wrap:anywhere}
 .stribe{display:flex;gap:6px;overflow-x:auto;padding:0 14px 12px;scrollbar-width:none}
 .stribe::-webkit-scrollbar{display:none}
 .foto{position:relative;flex:none;width:72px;height:72px;padding:0;border:0;border-radius:8px;overflow:hidden;background:var(--luft)}
@@ -155,7 +155,7 @@ dd{margin:0;overflow-wrap:anywhere}
 <script>
 (function(){
 "use strict";
-const VERSION="0.1.0";
+const VERSION="0.2.0";
 const $=id=>document.getElementById(id);
 const S='http://www.w3.org/2000/svg';
 const IKON={v:"m15 5-7 7 7 7",h:"m9 5 7 7-7 7",x:"M6 6l12 12M18 6 6 18",plus:"M12 5v14M5 12h14",
@@ -186,6 +186,7 @@ const timeTxt=t=>tal(t)+(t<2?" time":" timer");
 const FLERTAL={kasse:"kasser",pakke:"pakker",rulle:"ruller",pose:"poser",spand:"spande","bøtte":"bøtter",tube:"tuber","dåse":"dåser","æske":"æsker",plade:"plader",patron:"patroner",bundt:"bundter","sæk":"sække",flaske:"flasker"};
 const ENHEDER=["stk","kasse","pakke","rulle","pose","æske","tube","patron","spand","bøtte","dåse","flaske","sæk","plade","bundt","ark","sæt","par","m","m²","l","kg"];
 function vareTxt(m){ if(m.antal==null) return m.vare; if(!m.enhed||m.enhed==="stk") return tal(m.antal)+" "+m.vare; return tal(m.antal)+" "+(m.antal>=2&&FLERTAL[m.enhed]||m.enhed)+" "+m.vare; }
+const lavet=r=>r.lavet!=null?r.lavet:r.note||"";
 function husnr(s){ const m=String(s||"").match(/\s(\d{1,4})\s?([a-zA-ZæøåÆØÅ])?(?=$|[\s,.])/); return m?m[1]+(m[2]||"").toUpperCase():""; }
 
 // ---------- kvittering ----------
@@ -336,7 +337,7 @@ function visDag(){
       el("ol",{class:"vej"},liste.map(stop))]
     :[el("div",{class:"tom"},el("h2",null,dag===nu?"Du har ikke lagt noget ind i dag":"Der er ikke noget på den dag"),
       harSiri?el("p",null,dag===nu?"Sig “Hej Siri, Dagen” i bilen, eller tilføj et sted herunder.":"Du kan stadig tilføje et sted herunder.")
-        :[el("p",null,"I bilen kan du sige “Hej Siri, Dagen”. Så spørger Siri, hvor du har været, hvor længe, og hvad du har brugt."),knap("knap blaa",()=>{ location.hash="#siri"; },ikon("mik"),"Sæt Siri op")])];
+        :[el("p",null,"I bilen kan du sige “Hej Siri, Dagen”. Så spørger Siri, hvor du har været, hvor længe, hvad du har lavet, og hvad du har brugt."),knap("knap blaa",()=>{ location.hash="#siri"; },ikon("mik"),"Sæt Siri op")])];
   return [hoved,besked(),el("main",{class:"bred"},indhold,el("p",{class:"fod"},"Dagen "+VERSION)),
     el("div",{class:"bund"},el("div",{class:"bred"},knap("knap blaa stor fuld",nytSted,ikon("plus"),"Tilføj sted")))];
 }
@@ -345,14 +346,14 @@ function stop(r){
   return el("li",null,el("div",{class:"skilt"+(nr.length>3?" lang":""),"aria-hidden":"true"},nr||ikon("naal")),
     el("div",{class:"stop"},
       el("button",{type:"button",class:"ind",onclick:ret},el("div",{class:"linje"},el("h2",null,r.sted||"Sted mangler"),r.timer!=null?el("span",{class:"t"},timeTxt(r.timer)):el("span",{class:"t mangler"},"Tid mangler")),
-        (r.materialer||[]).length?el("ul",null,r.materialer.map(m=>el("li",null,vareTxt(m)))):null, r.note?el("p",{class:"note"},r.note):null),
+        lavet(r)?el("p",{class:"lavet"},lavet(r)):null, (r.materialer||[]).length?el("ul",null,r.materialer.map(m=>el("li",null,vareTxt(m)))):null),
       b.length?el("div",{class:"stribe"},b.map((_,i)=>foto(r,i))):null,
       knap("laeg"+(r.manglerBilleder&&!b.length?" vigtig":""),()=>vaelgBilleder(r.id),ikon("foto"),b.length?"Læg flere billeder ind":"Læg billeder ind")));
 }
-function nytSted(){ const id=nyId("s"), n=new Date(); skriv(id,{kind:"sted",dato:dag,kl:String(n.getHours()).padStart(2,"0")+":"+String(n.getMinutes()).padStart(2,"0"),sted:"",timer:null,materialer:[],note:"",billeder:[],kilde:"app",oprettet:Date.now()}); location.hash="#sted/"+id; }
+function nytSted(){ const id=nyId("s"), n=new Date(); skriv(id,{kind:"sted",dato:dag,kl:String(n.getHours()).padStart(2,"0")+":"+String(n.getMinutes()).padStart(2,"0"),sted:"",timer:null,materialer:[],lavet:"",billeder:[],kilde:"app",oprettet:Date.now()}); location.hash="#sted/"+id; }
 
 // ---------- ret et sted (gemmer af sig selv) ----------
-const erTom=r=>!r.sted&&r.timer==null&&!(r.materialer||[]).some(m=>m.vare)&&!r.note&&!(r.billeder||[]).length&&!r.sagt;
+const erTom=r=>!r.sted&&r.timer==null&&!(r.materialer||[]).some(m=>m.vare)&&!lavet(r)&&!(r.billeder||[]).length&&!r.sagt;
 function visSted(id){
   const r=db.records[id]; if(!r||r.deleted){ location.hash=""; return []; }
   const gem=d=>skriv(id,Object.assign({},db.records[id],d));
@@ -366,18 +367,18 @@ function visSted(id){
       el("input",{"aria-label":"Materiale",placeholder:"Materiale",autocomplete:"off",value:m.vare,oninput:x=>{ m.vare=x.target.value; gemVarer(); }}),
       el("button",{type:"button","aria-label":"Fjern materialet",onclick:()=>{ varer.splice(varer.indexOf(m),1); e.remove(); gemVarer(); }},ikon("x"))); return e; };
   varer.forEach(m=>rk.appendChild(raekke(m)));
-  const b=r.billeder||[], note=el("textarea",{"aria-label":"Note",oninput:e=>{ voks(); gem({note:e.target.value}); }}); note.value=r.note||"";
-  const voks=()=>{ note.style.height="auto"; note.style.height=Math.max(80,note.scrollHeight+3)+"px"; }; requestAnimationFrame(voks);
+  const b=r.billeder||[], gjort=el("textarea",{placeholder:"Fx skiftet to vinduer i stuen",oninput:e=>{ voks(); gem({lavet:e.target.value}); }}); gjort.value=lavet(r);
+  const voks=()=>{ gjort.style.height="auto"; gjort.style.height=Math.max(80,gjort.scrollHeight+3)+"px"; }; requestAnimationFrame(voks);
   const s=r.sagt;
   return [el("header",{class:"hoved"},el("div",{class:"bred smal"},knap("",()=>{ location.hash=""; },ikon("v"),"Tilbage"),el("span",null,"Gemmer selv"))),besked(),
     el("main",{class:"bred"},el("div",{class:"felter"},
       el("label",{class:"felt"},el("span",null,"Hvor har du været?"),el("input",{id:"f-sted",class:"sted",autocomplete:"off",placeholder:"Vejnavn og nummer",value:r.sted||"",oninput:e=>gem({sted:e.target.value})})),
       el("div",{class:"to"},el("div",{class:"felt"},el("span",null,"Timer"),el("div",{class:"tidv"},el("button",{type:"button","aria-label":"Et kvarter mindre",onclick:()=>skub(-0.25)},"−"),tid,el("button",{type:"button","aria-label":"Et kvarter mere",onclick:()=>skub(0.25)},"+"))),
         el("label",{class:"felt"},el("span",null,"Dato"),el("input",{type:"date",value:r.dato,onchange:e=>{ if(e.target.value){ gem({dato:e.target.value}); dag=e.target.value; } }}))),
+      el("label",{class:"felt"},el("span",null,"Hvad har du lavet?"),gjort),
       el("div",{class:"felt"},el("h2",null,"Materialer"),el("div",null,rk,knap("knap fuld",()=>{ const m={antal:1,enhed:"stk",vare:""}; varer.push(m); const e=raekke(m); rk.appendChild(e); e.children[2].focus(); },ikon("plus"),"Tilføj materiale"))),
       el("div",{class:"felt"},el("h2",null,"Billeder"),b.length?el("div",{class:"net"},b.map((_,i)=>foto(r,i))):null,knap("knap fuld",()=>vaelgBilleder(id),ikon("foto"),b.length?"Læg flere billeder ind":"Læg billeder ind")),
-      el("label",{class:"felt"},el("span",null,"Note"),note),
-      s?el("details",null,el("summary",null,"Det hørte Siri kl. "+(r.kl||""),ikon("h")),el("dl",null,[["Hvor",s.sted],["Hvor længe",s.tid],["Materialer",s.materialer]].map(([k,v])=>el("div",null,el("dt",null,k),el("dd",null,v||"Ikke noget svar"))))):null,
+      s?el("details",null,el("summary",null,"Det hørte Siri kl. "+(r.kl||""),ikon("h")),el("dl",null,[["Hvor",s.sted],["Hvor længe",s.tid],["Hvad har du lavet",s.lavet],["Materialer",s.materialer]].map(([k,v])=>el("div",null,el("dt",null,k),el("dd",null,v||"Ikke noget svar"))))):null,
       knap("knap roed fuld",()=>{ slet(id); location.hash=""; },"Slet stedet")))];
 }
 
@@ -396,21 +397,22 @@ function visSiri(){
         L(P("Åbn appen ",B("Genveje"),", tryk på ",B("+"),", og omdøb genvejen til:"),kopi("Dagen")),
         L(P("Tilføj handlingen ",B("Spørg efter input"),". Den skal spørge efter ",B("Tekst"),". Skriv spørgsmålet:"),kopi("Hvor har du været?")),
         L(P("Tilføj ",B("Spørg efter input")," igen:"),kopi("Hvor længe har du været der?")),
-        L(P("Og en tredje gang:"),kopi("Hvad har du brugt af materialer, eller ingenting?")),
+        L(P("En tredje gang:"),kopi("Hvad har du lavet?")),
+        L(P("Og en fjerde gang:"),kopi("Hvad har du brugt af materialer, eller ingenting?")),
         L(P("Tilføj ",B("Hent indhold af URL"),". Sæt dit link ind:"),
           link?kopi(link):P(siriFejl||"Henter dit link"),
           siri&&!siri.udefra?P("Linket virker måske kun hjemme. Åbn Dagen via din adresse udefra, og kopiér det derfra."):null,
           P("Tryk på pilen i handlingen, og vælg:"),
           el("div",{class:"par"},el("span",null,"Metode"),B("POST"),el("span",null,"Anmodningsbrødtekst"),B("JSON")),
-          P("Tilføj tre nye felter af typen ",B("Tekst"),". Værdien er svaret fra det spørgsmål, feltet hører til. Tryk på ",B("Vælg variabel"),", og tryk på svaret under det rigtige spørgsmål."),
-          el("div",{class:"par"},B("sted"),el("span",null,"Hvor har du været?"),B("tid"),el("span",null,"Hvor længe?"),B("materialer"),el("span",null,"Hvad har du brugt?"))),
+          P("Tilføj fire nye felter af typen ",B("Tekst"),". Værdien er svaret fra det spørgsmål, feltet hører til. Tryk på ",B("Vælg variabel"),", og tryk på svaret under det rigtige spørgsmål."),
+          el("div",{class:"par"},B("sted"),el("span",null,"Hvor har du været?"),B("tid"),el("span",null,"Hvor længe?"),B("lavet"),el("span",null,"Hvad har du lavet?"),B("materialer"),el("span",null,"Hvad har du brugt?"))),
         L(P("Tilføj ",B("Tal tekst"),". Den skal læse ",B("Indhold af URL"),".")),
         L(P("Prøv genvejen her på telefonen, før du bruger den i bilen. Vælg ",B("Tillad altid"),", når iPhonen spørger om lov."),knap("knap blaa",()=>{ const u="shortcuts://run-shortcut?name=Dagen"; try{ (iRamme?window.top:window).location.href=u; }catch(e){ location.href=u; } },"Kør genvejen Dagen"))),
       el("div",{class:"raad"},P(B("Sig “ingenting”, ikke “nej”. "),"På nogle iPhones stopper genvejen uden at gemme, hvis man svarer nej.")),
       el("div",{class:"afsnit"},el("h2",null,"Det kan du sige"),
         P(B("Tid: "),"halvanden time, tre kvarter, to en halv, hele dagen, fra 7 til halv ti."),
         P(B("Materialer: "),"en kasse skruer, 4 rawlplugs og en rulle pap."),
-        P(B("Billeder: "),"sig “og jeg har taget billeder” til sidst. Så husker appen dig på at lægge dem ind."),
+        P(B("Billeder: "),"sig “og jeg har taget billeder”, når du fortæller, hvad du har lavet eller brugt. Så husker appen dig på at lægge dem ind."),
         el("h2",null,"Dit link"),P("Linket er hemmeligt og kan kun lægge steder ind på din dag. Er det havnet hos andre, så lav et nyt. Så skal linket også skiftes i genvejen."),
         knap("knap",()=>{ if(confirm("Genvejen holder op med at virke, til du har sat det nye link ind. Vil du lave et nyt link?")) hentSiri(true).then(()=>{ if(!siriFejl) kvit("Nyt link er klar"); }); },"Lav nyt link")))];
 }
