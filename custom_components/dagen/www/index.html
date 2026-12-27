@@ -130,6 +130,10 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--emalje);box
 .tidv input{border-radius:0;text-align:center;font:700 20px/1 var(--skilt);padding:0}
 .vare{display:grid;grid-template-columns:62px 92px minmax(0,1fr) 40px;gap:6px;margin-bottom:8px}
 .vare input:first-child{text-align:center;padding:10px 4px}
+.vare textarea{min-height:48px;line-height:22px;padding:11px 12px;overflow:hidden}
+.vare.lang{margin-bottom:14px}
+.vare.lang textarea{grid-area:2/1/3/-1}
+.vare.lang button{grid-area:1/4}
 .vare button{border:0;background:none;color:var(--stoev);display:grid;place-items:center;padding:0}
 .net{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .net .foto{width:auto;height:auto;aspect-ratio:1}
@@ -171,7 +175,7 @@ dd{margin:0;overflow-wrap:anywhere}
 <script>
 (function(){
 "use strict";
-const VERSION="0.4.0";
+const VERSION="0.4.1";
 const $=id=>document.getElementById(id);
 const S='http://www.w3.org/2000/svg';
 const IKON={v:"m15 5-7 7 7 7",h:"m9 5 7 7-7 7",x:"M6 6l12 12M18 6 6 18",plus:"M12 5v14M5 12h14",
@@ -445,6 +449,14 @@ function stop(r){
 function nytSted(){ const id=nyId("s"), n=new Date(); skriv(id,{kind:"sted",dato:dag,kl:String(n.getHours()).padStart(2,"0")+":"+String(n.getMinutes()).padStart(2,"0"),sted:"",timer:null,materialer:[],lavet:"",billeder:[],kilde:"app",oprettet:Date.now()}); location.hash="#sted/"+id; }
 
 // ---------- ret et sted (gemmer af sig selv) ----------
+// Kan materialet ikke stå på én linje, får feltet hele bredden og vokser, så al teksten kan ses.
+const maal=document.createElement("canvas").getContext("2d");
+function foldUd(t){
+  const r=t.parentElement; if(!r||!r.clientWidth) return; const c=getComputedStyle(t); maal.font=c.fontWeight+" "+c.fontSize+" "+c.fontFamily;
+  r.classList.toggle("lang",maal.measureText(t.value).width>r.clientWidth-62-92-40-18-30); t.style.height="auto"; t.style.height=Math.max(48,t.scrollHeight+3)+"px";
+}
+function foldAlle(){ document.querySelectorAll(".vare textarea").forEach(foldUd); }
+window.addEventListener("resize",foldAlle);
 const erTom=r=>!r.sted&&!r.sag&&r.timer==null&&!(r.materialer||[]).some(m=>m.vare)&&!lavet(r)&&!(r.billeder||[]).length&&!r.sagt;
 function visSted(id){
   const r=db.records[id]; if(!r||r.deleted){ location.hash=""; return []; }
@@ -456,9 +468,9 @@ function visSted(id){
   const raekke=m=>{ const e=el("div",{class:"vare"},
       el("input",{inputmode:"decimal","aria-label":"Antal",placeholder:"Antal",autocomplete:"off",value:tal(m.antal),oninput:x=>{ m.antal=laesTal(x.target.value); gemVarer(); }}),
       (()=>{ const s=el("select",{"aria-label":"Enhed",onchange:x=>{ m.enhed=x.target.value; gemVarer(); }},[...new Set([...ENHEDER,m.enhed||"stk"])].map(u=>el("option",{value:u},u))); s.value=m.enhed||"stk"; return s; })(),
-      el("input",{"aria-label":"Materiale",placeholder:"Materiale",autocomplete:"off",value:m.vare,oninput:x=>{ m.vare=x.target.value; gemVarer(); }}),
+      el("textarea",{rows:"1","aria-label":"Materiale",placeholder:"Materiale",autocomplete:"off",enterkeyhint:"done",value:m.vare,onkeydown:x=>{ if(x.key==="Enter"){ x.preventDefault(); x.target.blur(); } },oninput:x=>{ if(/\n/.test(x.target.value)) x.target.value=x.target.value.replace(/\s*\n\s*/g," "); m.vare=x.target.value; foldUd(x.target); gemVarer(); }}),
       el("button",{type:"button","aria-label":"Fjern materialet",onclick:()=>{ varer.splice(varer.indexOf(m),1); e.remove(); gemVarer(); }},ikon("x"))); return e; };
-  varer.forEach(m=>rk.appendChild(raekke(m)));
+  varer.forEach(m=>rk.appendChild(raekke(m))); requestAnimationFrame(foldAlle);
   const b=r.billeder||[], gjort=el("textarea",{placeholder:"Fx skiftet to vinduer i stuen",oninput:e=>{ voks(); gem({lavet:e.target.value}); }}); gjort.value=lavet(r);
   const voks=()=>{ gjort.style.height="auto"; gjort.style.height=Math.max(80,gjort.scrollHeight+3)+"px"; }; requestAnimationFrame(voks);
   const s=r.sagt;
@@ -471,7 +483,7 @@ function visSted(id){
       el("div",{class:"to"},el("div",{class:"felt"},el("span",null,"Timer"),el("div",{class:"tidv"},el("button",{type:"button","aria-label":"Et kvarter mindre",onclick:()=>skub(-0.25)},"−"),tid,el("button",{type:"button","aria-label":"Et kvarter mere",onclick:()=>skub(0.25)},"+"))),
         el("label",{class:"felt"},el("span",null,"Dato"),el("input",{type:"date",value:r.dato,onchange:e=>{ if(e.target.value){ gem({dato:e.target.value}); dag=e.target.value; } }}))),
       el("label",{class:"felt"},el("span",null,"Hvad har du lavet?"),gjort),
-      el("div",{class:"felt"},el("h2",null,"Materialer"),el("div",null,rk,knap("knap fuld",()=>{ const m={antal:1,enhed:"stk",vare:""}; varer.push(m); const e=raekke(m); rk.appendChild(e); e.children[2].focus(); },ikon("plus"),"Tilføj materiale"))),
+      el("div",{class:"felt"},el("h2",null,"Materialer"),el("div",null,rk,knap("knap fuld",()=>{ const m={antal:1,enhed:"stk",vare:""}; varer.push(m); const e=raekke(m); rk.appendChild(e); foldUd(e.children[2]); e.children[2].focus(); },ikon("plus"),"Tilføj materiale"))),
       el("div",{class:"felt"},el("h2",null,"Billeder"),b.length?el("div",{class:"net"},b.map((_,i)=>foto(r,i))):null,knap("knap fuld",()=>vaelgBilleder(id),ikon("foto"),b.length?"Læg flere billeder ind":"Læg billeder ind")),
       s?el("details",null,el("summary",null,"Det hørte Siri kl. "+(r.kl||""),ikon("h")),el("dl",null,[["Hvor",s.sted],["Hvor længe",s.tid],["Hvad har du lavet",s.lavet],["Materialer",s.materialer]].map(([k,v])=>el("div",null,el("dt",null,k),el("dd",null,v||"Ikke noget svar"))))):null,
       knap("knap roed fuld",()=>{ slet(id); location.hash=""; },"Slet stedet")))];
