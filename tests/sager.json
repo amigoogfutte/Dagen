@@ -1,0 +1,27 @@
+{
+  "sager": [
+    {"id": "a", "nr": "1482", "adresse": "Storkelykken 131, 5550 Langeskov", "bf": "CIVICA", "lukket": false},
+    {"id": "b", "nr": "1483", "adresse": "Storkelykken 133, 5550 Langeskov", "bf": "CIVICA", "lukket": false},
+    {"id": "c", "nr": "1300", "adresse": "Storkelykken 131", "bf": "CIVICA", "lukket": true},
+    {"id": "d", "nr": "1501", "adresse": "Skolevej 3, 1. tv, 5540 Ullerslev", "bf": "AAB", "lukket": false},
+    {"id": "e", "nr": "1502", "adresse": "Skolevej 3, 2. th, 5540 Ullerslev", "bf": "AAB", "lukket": false},
+    {"id": "f", "nr": "1510", "adresse": "Vestergade 12", "bf": "", "lukket": false},
+    {"id": "g", "nr": "1511", "adresse": "Rynkebygade 21, 5750 Ringe", "bf": "", "lukket": false},
+    {"id": "h", "nr": "2026-101", "adresse": "", "bf": "", "lukket": false},
+    {"id": "i", "nr": "1520", "adresse": "Gl. Vindingevej 7B", "bf": "", "lukket": false},
+    {"id": "j", "nr": "1530", "adresse": "Bøgevænget 8", "bf": "FAB", "lukket": false},
+    {"id": "k", "nr": "1531", "adresse": "Bøgevænget 8", "bf": "FAB", "lukket": false},
+    {"id": "l", "nr": "1540", "adresse": "Nygade 4", "bf": "", "lukket": true}
+  ],
+  "proever": [
+    ["Storkelykken 131", "a", 1], ["storke lykken 131", "a", 1], ["Stokkelykken 131", "a", 1], ["Storkeløkken 131", "a", 1],
+    ["Storkelykke 131", "a", 1], ["Storkelykken 131 i Langeskov", "a", 1], ["Storkelykken 133", "b", 1],
+    ["Storkelykken 113", null, 0], ["Storkelykken 131B", null, 0], ["Storkelykken", null, 0],
+    ["Skolevej 3", null, 2], ["Skolevej 3, 2. th", "e", 1], ["Skolevej 3 1. til venstre", "d", 1], ["Skolevej 3, 3. tv", null, 0],
+    ["Østergade 12", null, 0], ["Vestergade 12", "f", 1], ["Rynkebyvej 21", null, 0],
+    ["Gammel Vindingevej 7 B", "i", 1], ["Bøgevænget 8", null, 2], ["Nygade 4", null, 0],
+    ["Sag 1482", "a", 1], ["1482", "a", 1], ["Sag 1.482", "a", 1], ["14 82", "a", 1], ["et fire otte to", "a", 1], ["Sagsnummer 1482.", "a", 1],
+    ["Det er sag nummer 1482", "a", 1], ["Sag 1482 på Storkelykken", "a", 1], ["1482 Storkelykken", "a", 1], ["sag 2026 101", "h", 1], ["2026 streg 101", "h", 1],
+    ["Sag 1300", "c", 1], ["Sag 9999", null, 0], ["131", null, 0], ["Sag 148", null, 0], ["1510", "f", 1], ["sagsnummer 2026-101", "h", 1], ["Værkstedet", null, 0], ["", null, 0]
+  ]
+}

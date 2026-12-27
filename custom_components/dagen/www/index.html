@@ -91,6 +91,7 @@ main{padding-top:18px;padding-bottom:calc(120px + env(safe-area-inset-bottom))}
 .sagvalg .knap{flex:1;justify-content:space-between;text-align:left;padding:8px 10px 8px 12px;border-radius:10px;min-width:0}
 .sagvalg .knap.valgt{color:var(--emalje)}
 .sagvalg .fjern{flex:none;width:48px;padding:0;justify-content:center;color:var(--stoev)}
+.hint{color:var(--stoev);font-size:14px}
 .sager{display:grid;gap:8px;margin:0 0 18px}
 .sager button{width:100%;border:0;border-radius:12px;background:#fff;text-align:left;padding:12px 14px;display:grid;gap:1px}
 .sager button[aria-pressed=true]{box-shadow:inset 0 0 0 2.5px var(--emalje)}
@@ -170,7 +171,7 @@ dd{margin:0;overflow-wrap:anywhere}
 <script>
 (function(){
 "use strict";
-const VERSION="0.3.0";
+const VERSION="0.4.0";
 const $=id=>document.getElementById(id);
 const S='http://www.w3.org/2000/svg';
 const IKON={v:"m15 5-7 7 7 7",h:"m9 5 7 7-7 7",x:"M6 6l12 12M18 6 6 18",plus:"M12 5v14M5 12h14",
@@ -342,7 +343,7 @@ async function hentSager(){
     else{ if(!r.ok) throw new Error("sager"); const t=v=>String(v==null?"":v).trim();
       sager={hentet:Date.now(),status:"ok",liste:((await r.json()).poster||[]).filter(p=>p&&p.kind==="sag"&&!p.deleted).map(p=>({id:p.id,nr:t(p.nr),adresse:t(p.adresse),bf:t(p.bf)==="CIV"?"CIVICA":t(p.bf),tekst:t(p.overskrift),lukket:!!p.arkiveret,o:p.oprettet||0})).sort((a,b)=>b.o-a.o)}; }
   }catch(e){ sager.status=e.login?"login":"fejl"; }
-  ls.set("dg_sager",sager); if($("sagliste")) tegnSager();
+  ls.set("dg_sager",sager); if($("sagliste")) tegnSager(); autoAlle();
 }
 const sagNavn=s=>"Sag "+s.nr+(s.bf?", "+s.bf:"");
 const ren=s=>String(s||"").toLowerCase().replace(/é/g,"e").replace(/[^a-z0-9æøå]+/g," ").trim();
@@ -351,14 +352,41 @@ function lig(a,b){ if(!a||!b) return 0; if(a===b) return 1; const par=x=>{ const
 // Siri hører ikke altid vejnavnet helt rigtigt, så forslagene må gerne ligne uden at være ens.
 function forslag(sted){
   const v=vej(sted), tal=String(sted||"").match(/\d[\d-]{2,}/g)||[];
-  return sager.liste.map(s=>{ if(s.nr&&tal.includes(s.nr)) return {s,p:3}; const w=vej(s.adresse), g=lig(v.gade,w.gade), ens=!!v.nr&&v.nr===w.nr;
+  return sager.liste.map(s=>{ if(s.nr&&(tal.includes(s.nr)||s.nr.replace(/\D/g,"")===sagsnummer(sted))) return {s,p:3}; const w=vej(s.adresse), g=lig(v.gade,w.gade), ens=!!v.nr&&v.nr===w.nr;
     return {s,p:ens&&g>=.5||g>=.85?g+(ens?1:0)+(ens&&v.bog===w.bog?.2:0)-(s.lukket?.3:0):0}; }).filter(x=>x.p>0).sort((a,b)=>b.p-a.p).slice(0,3).map(x=>x.s);
 }
+// <find-sag>
+// Samme regler som sager.py: samme husnummer, og højst én stavefejl for hver fem bogstaver i vejnavnet.
+const FORKORT={gl:"gammel",sdr:"sønder",ndr:"nørre",skt:"sankt"};
+const renAdr=s=>String(s||"").toLowerCase().replace(/é/g,"e").replace(/aa/g,"å").replace(/til venstre/g,"tv").replace(/til højre/g,"th").replace(/[^a-z0-9æøå]+/g," ").trim();
+function delAdr(s){ const r=renAdr(s), m=r.match(/^([^\d]+?) ?(\d+) ?([a-hj-zæøå](?= |$))?/); if(!m) return ["","",""]; const l=r.slice(m[0].length).match(/(?:^|[^a-z0-9æøå])(st|\d{1,2})(?: sal)? (tv|th|mf)(?![a-z0-9æøå])/); return [m[1].split(" ").map(o=>FORKORT[o]||o).join(""),m[2]+(m[3]||""),l?l[1]+" "+l[2]:""]; }
+function afstand(a,b){ let f=[...Array(b.length+1).keys()]; for(let i=1;i<=a.length;i++){ const n=[i]; for(let j=1;j<=b.length;j++) n.push(Math.min(f[j]+1,n[j-1]+1,f[j-1]+(a[i-1]!==b[j-1]))); f=n; } return f[b.length]; }
+const NUMMERORD=new Set("sag sagen sags sagsnummer sagsnummeret sagnummer sagsnr sagnr nummer nr det er var på med har streg bindestreg minus skråstreg".split(" "));
+const CIFRE={nul:"0",en:"1",et:"1",to:"2",tre:"3",fire:"4",fem:"5",seks:"6",syv:"7",otte:"8",ni:"9"};
+function sagsnummer(sted){ const r=renAdr(sted), t=o=>/^\d+$/.test(o), o=r.split(" ").map(x=>CIFRE[x]||x); if(!o.some(t)) return ""; if(o.every(x=>t(x)||NUMMERORD.has(x))) return o.filter(t).join("");
+  const m=r.match(/^(?:(?:det er |på )?(?:sag|sagen|sagsnummer|sagsnr)(?: nummer| nr)? )?(\d[\d ]*\d)(?= |$)/); return m?m[1].replace(/ /g,""):""; }
+function findSag(sted,liste){
+  const aabne=liste.filter(s=>!s.lukket), en=l=>({sag:l.length===1?l[0]:null,antal:l.length}), nummer=sagsnummer(sted);
+  if(nummer){ const l=liste.filter(s=>s.nr.replace(/\D/g,"")===nummer), a=l.filter(s=>!s.lukket); return en(a.length?a:l); }
+  const [gade,nr,lej]=delAdr(sted); if(!gade) return en([]);
+  const h=[]; for(const s of aabne){ const [g,n,l]=delAdr(s.adresse); if(n!==nr||!g||(lej&&l&&lej!==l)) continue; const fejl=afstand(gade,g); if(fejl<=Math.max(1,Math.floor(Math.min(g.length,gade.length)/5))) h.push({s,p:fejl*2+(lej&&l===lej?0:1)}); }
+  const bedst=Math.min(...h.map(x=>x.p)); return en(h.filter(x=>x.p===bedst).map(x=>x.s));
+}
+// </find-sag>
+// Find selv sagen ud fra adressen. Har man selv valgt eller fjernet en sag, bliver der ikke rørt ved den.
+function autoSag(id){
+  const r=db.records[id]; if(!r||r.deleted||r.kind!=="sted"||!r.sted||r.sagFravalgt||(r.sag&&!r.sag.auto)) return false;
+  const {sag}=findSag(r.sted,sager.liste);
+  if(r.sag){ if(sag&&sag.id===r.sag.id) return false; const nu=sager.liste.find(s=>s.id===r.sag.id); if(!nu||nu.adresse===r.sted||!nu.adresse) return false; if(!sag){ skriv(id,Object.assign({},r,{sag:null})); return true; } }
+  if(!sag) return false;
+  skriv(id,Object.assign({},r,{sag:{id:sag.id,nr:sag.nr,bf:sag.bf,auto:true},sted:sag.adresse||(sagsnummer(r.sted)?sag.tekst||"Sag "+sag.nr:r.sted)})); return true;
+}
+function autoAlle(){ const fra=plus(idag(),-31); let n=0; for(const r of steder()) if(!r.sag&&r.dato>=fra&&location.hash!=="#sted/"+r.id&&location.hash!=="#sag/"+r.id&&autoSag(r.id)) n++; if(n&&!/^#(sted|sag)\//.test(location.hash)) tegn(); }
 function vaelgSag(id){ sagTilbage=location.hash; sagSoeg=""; location.hash="#sag/"+id; }
 function saetSag(id,s){
   const f=db.records[id];
-  skriv(id,Object.assign({},f,{sag:s?{id:s.id,nr:s.nr,bf:s.bf}:null,sted:s?s.adresse||f.sted||s.tekst:f.sted}));
-  kvit(s?"Stedet er sat til sag "+s.nr:"Sagen er fjernet fra stedet",()=>{ skriv(id,Object.assign({},db.records[id],{sag:f.sag||null,sted:f.sted})); tegn(); });
+  skriv(id,Object.assign({},f,{sag:s?{id:s.id,nr:s.nr,bf:s.bf}:null,sagFravalgt:!s,sted:s?s.adresse||f.sted||s.tekst:f.sted}));
+  kvit(s?"Stedet er sat til sag "+s.nr:"Sagen er fjernet fra stedet",()=>{ skriv(id,Object.assign({},db.records[id],{sag:f.sag||null,sagFravalgt:!f.sag,sted:f.sted})); tegn(); });
 }
 function tegnSager(){
   const id=location.hash.slice(5), r=db.records[id], boks=$("sagliste"); if(!r||!boks) return;
@@ -438,7 +466,8 @@ function visSted(id){
     el("main",{class:"bred"},el("div",{class:"felter"},
       el("label",{class:"felt"},el("span",null,"Hvor har du været?"),el("input",{id:"f-sted",class:"sted",autocomplete:"off",placeholder:"Vejnavn og nummer",value:r.sted||"",oninput:e=>gem({sted:e.target.value})})),
       el("div",{class:"felt"},el("h2",null,"Sag"),el("div",{class:"sagvalg"},knap("knap"+(r.sag?" valgt":""),()=>vaelgSag(id),r.sag?sagNavn(r.sag):"Vælg sag fra JCF Timer",ikon("h")),
-        r.sag?el("button",{type:"button",class:"knap fjern","aria-label":"Fjern sagen fra stedet",onclick:()=>{ saetSag(id,null); tegn(); }},ikon("x")):null)),
+        r.sag?el("button",{type:"button",class:"knap fjern","aria-label":"Fjern sagen fra stedet",onclick:()=>{ saetSag(id,null); tegn(); }},ikon("x")):null),
+        r.sag&&r.sag.auto?el("p",{class:"hint"},"Dagen fandt selv sagen. Tryk på den for at vælge en anden."):null),
       el("div",{class:"to"},el("div",{class:"felt"},el("span",null,"Timer"),el("div",{class:"tidv"},el("button",{type:"button","aria-label":"Et kvarter mindre",onclick:()=>skub(-0.25)},"−"),tid,el("button",{type:"button","aria-label":"Et kvarter mere",onclick:()=>skub(0.25)},"+"))),
         el("label",{class:"felt"},el("span",null,"Dato"),el("input",{type:"date",value:r.dato,onchange:e=>{ if(e.target.value){ gem({dato:e.target.value}); dag=e.target.value; } }}))),
       el("label",{class:"felt"},el("span",null,"Hvad har du lavet?"),gjort),
@@ -476,6 +505,7 @@ function visSiri(){
         L(P("Kør genvejen én gang her på telefonen, og vælg ",B("Tillad altid"),", når iPhonen spørger om lov. Her skriver du svarene. Bagefter siger du “Hej Siri, Dagen”, og så læser Siri spørgsmålene op."),knap("knap blaa",()=>{ const u="shortcuts://run-shortcut?name=Dagen"; try{ (iRamme?window.top:window).location.href=u; }catch(e){ location.href=u; } },"Kør genvejen Dagen"))),
       el("div",{class:"raad"},P(B("Sig “ingenting”, ikke “nej”. "),"På nogle iPhones stopper genvejen uden at gemme, hvis man svarer nej.")),
       el("div",{class:"afsnit"},el("h2",null,"Det kan du sige"),
+        P(B("Sted: "),"adressen eller et sagsnummer, fx “Storkelykken 131” eller “sag 1482”. Dagen finder selv sagen i JCF Timer, også ved små stavefejl."),
         P(B("Tid: "),"halvanden time, tre kvarter, to en halv, hele dagen, fra 7 til halv ti."),
         P(B("Materialer: "),"en kasse skruer, 4 rawlplugs og en rulle pap."),
         P(B("Billeder: "),"sig “og jeg har taget billeder”, når du fortæller, hvad du har lavet eller brugt. Så husker appen dig på at lægge dem ind."),
@@ -491,7 +521,7 @@ function tegn(behold){
 let forrige=location.hash;
 window.addEventListener("hashchange",()=>{
   // Et nyt sted, der ikke blev til noget, forsvinder igen, når man går tilbage til dagen.
-  const m=forrige.match(/^#(?:sted|sag)\/(.+)$/); if(m&&!location.hash.endsWith("/"+m[1])){ const r=db.records[m[1]]; if(r&&!r.deleted&&erTom(r)) skriv(m[1],{kind:"sted",deleted:true}); syncOm(200); }
+  const m=forrige.match(/^#(?:sted|sag)\/(.+)$/); if(m&&!location.hash.endsWith("/"+m[1])){ const r=db.records[m[1]]; if(r&&!r.deleted&&erTom(r)) skriv(m[1],{kind:"sted",deleted:true}); else if(forrige.startsWith("#sted/")&&autoSag(m[1])&&db.records[m[1]].sag) kvit("Fandt selv sag "+db.records[m[1]].sag.nr); syncOm(200); }
   if(location.hash==="#siri"){ siri=null; siriFejl=""; }
   const kom=forrige; forrige=location.hash; tegn(false); window.scrollTo(0,0);
   if(forrige.startsWith("#sted/")&&!kom.startsWith("#sag/")){ const r=db.records[forrige.slice(6)]; if(r&&erTom(r)) $("f-sted").focus(); }

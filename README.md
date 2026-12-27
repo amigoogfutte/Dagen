@@ -11,7 +11,7 @@ Holder styr på arbejdsdagen: hvor du har været, hvor længe, hvad du har lavet
 
 Dataene ligger i din egen Home Assistant (`/config/dagen`), og hver bruger har sin egen dag. Appen virker også uden dækning og sender ændringerne senere. Siri kræver forbindelse.
 
-Et sted kan sættes til en af dine sager fra JCF Timer. Så får det sagsnummeret og sagens rigtige adresse. Dagen læser kun sagerne og ændrer ikke noget i JCF Timer.
+Siger du "Storkelykken 131" eller "sag 1482", finder Dagen selv sagen i JCF Timer, også når vejnavnet er stavet lidt forkert. Husnummeret skal passe, og der skal kun være én åben sag på adressen. Ellers vælger du selv sagen i appen. Stedet får sagsnummeret og sagens rigtige adresse. Dagen læser kun sagerne og ændrer ikke noget i JCF Timer.
 
 ## Installation
 

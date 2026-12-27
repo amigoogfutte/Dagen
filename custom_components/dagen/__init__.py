@@ -21,7 +21,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.network import NoURLAvailableError, get_url
 from homeassistant.util import dt as dt_util
 
-from . import tolk
+from . import sager, tolk
 from .const import (
     APP_URL,
     DOMAIN,
@@ -30,6 +30,7 @@ from .const import (
     MAX_SIRI_BYTES,
     PANEL_URL_PATH,
     STORAGE_DIR,
+    TIMER_DIR,
 )
 from .lager import Lager
 
@@ -141,7 +142,7 @@ def _felter(obj: dict) -> dict[str, str]:
     return {f: next((d[n] for n in navne if d.get(n)), "")[:2000] for f, navne in _FELTER.items()}
 
 
-def ny_post(sagt: dict[str, str], nu) -> tuple[dict, str]:
+def ny_post(sagt: dict[str, str], nu, alle_sager: list[dict]) -> tuple[dict, str]:
     """Lav en post ud fra svarene, og den sætning Siri skal sige bagefter."""
     ms = int(time.time() * 1000)
     timer = tolk.tid(sagt["tid"], hel_dag=6 if nu.weekday() == 4 else 7.75)
@@ -149,12 +150,17 @@ def ny_post(sagt: dict[str, str], nu) -> tuple[dict, str]:
     lavet, billeder2 = tolk.lavet(sagt["lavet"])
     billeder = billeder or billeder2
     sted = tolk.sted(sagt["sted"])
+    sag, antal_sager = sager.find(sted, alle_sager)
+    nummer = sager.nummer(sted)
+    if sag:
+        sted = sag["adresse"] or (sag["tekst"] or f"Sag {sag['nr']}" if nummer else sted)
     post = {
         "id": f"s-siri-{ms:x}-{secrets.token_hex(3)}",
         "kind": "sted",
         "dato": nu.strftime("%Y-%m-%d"),
         "kl": nu.strftime("%H:%M"),
         "sted": sted,
+        "sag": {"id": sag["id"], "nr": sag["nr"], "bf": sag["bf"], "auto": True} if sag else None,
         "timer": timer,
         "materialer": varer,
         "lavet": lavet,
@@ -165,7 +171,14 @@ def ny_post(sagt: dict[str, str], nu) -> tuple[dict, str]:
         "oprettet": ms,
         "updated": ms,
     }
-    svar = ["Gemt. " + ", ".join(x for x in (sted, tolk.tid_tekst(timer)) if x) + "."] if sted or timer else ["Gemt."]
+    # Postnummer og by siges ikke højt, når adressen kommer fra sagen.
+    kort = sted.split(",")[0] if sag else sted
+    dele = [x for x in (kort, f"sag {sag['nr']}" if sag else "", tolk.tid_tekst(timer)) if x]
+    svar = ["Gemt. " + ", ".join(dele) + "." if dele else "Gemt."]
+    if nummer and not antal_sager:
+        svar.append("Det sagsnummer findes ikke i JCF Timer.")
+    if antal_sager > 1:
+        svar.append(f"Der er {antal_sager} åbne sager, der passer, så vælg sagen i appen.")
     if lavet:
         # En lang forklaring skal ikke læses op igen i bilen.
         svar.append(lavet.rstrip(" .") + "." if len(lavet) <= 120 else "Arbejdet er skrevet ned.")
@@ -215,7 +228,8 @@ class SiriView(_View):
         sagt = _felter(obj)
         if not any(sagt.values()):
             return web.Response(status=400, text="Jeg fik ingen svar med. Se felterne i genvejen efter.")
-        post, svar = ny_post(sagt, dt_util.now())
+        alle_sager = await self._koer(sager.laes, Path(self.hass.config.path(TIMER_DIR, f"{uid}.json")))
+        post, svar = ny_post(sagt, dt_util.now(), alle_sager)
         try:
             await self._koer(self.lager.sync, uid, [post])
         except (OSError, ValueError):

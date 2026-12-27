@@ -1,5 +1,5 @@
 // Gemmer appen på enheden, så den virker uden internet.
-const CACHE = 'dagen-v3';
+const CACHE = 'dagen-v4';
 const FILES = ['./index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png', './barlow-600.woff2', './barlow-700.woff2'];
 const SCOPE = new URL('./', self.location).pathname;
 
